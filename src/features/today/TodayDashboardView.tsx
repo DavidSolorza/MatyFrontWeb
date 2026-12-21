@@ -147,7 +147,7 @@ export function TodayDashboardView() {
                   <p className="text-sm font-semibold text-slate-900">{m.name}</p>
                   <p className="text-xs text-slate-600">{m.stockCurrent} {m.unitType} ({m.daysRemaining ?? '—'} días)</p>
                 </div>
-                <StatusBadge value={m.trafficLight} />
+                <StatusBadge value={m.stockCurrent <= 0 ? 'AGOTADO' : m.trafficLight} />
               </div>
             ))}
           </div>
