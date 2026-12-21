@@ -1,23 +1,18 @@
-import { FormEvent, useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { Clock, Pill, Plus, Search, Trash2 } from 'lucide-react';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
 import { Medication, TrafficLight } from '../../core/types/models';
-
-const BADGE_STYLE: Record<TrafficLight, string> = {
-  VERDE: 'bg-green-100 text-green-800',
-  AMARILLO: 'bg-amber-100 text-amber-800',
-  ROJO: 'bg-red-100 text-red-800',
-};
+import { MedicationFormModal } from './MedicationFormModal';
+import { ScheduleModal } from './ScheduleModal';
 
 export function MedicationsView() {
   const [meds, setMeds] = useState<Medication[]>([]);
-  const [name, setName] = useState('');
-  const [dosageText, setDosageText] = useState('');
-  const [stockCurrent, setStockCurrent] = useState(30);
-  const [stockMinAlert, setStockMinAlert] = useState(5);
-  const [unitType, setUnitType] = useState('tabletas');
-  const [scheduleMedId, setScheduleMedId] = useState('');
-  const [timeOfDay, setTimeOfDay] = useState('08:00');
+  const [search, setSearch] = useState('');
+  const [filterLight, setFilterLight] = useState<'TODOS' | TrafficLight>('TODOS');
+  const [showCreate, setShowCreate] = useState(false);
+  const [scheduleTarget, setScheduleTarget] = useState<Medication | null>(null);
 
   const load = useCallback(() => {
     apiRequest<Medication[]>('/medications').then(setMeds).catch(() => undefined);
@@ -27,99 +22,117 @@ export function MedicationsView() {
     load();
   }, [load]);
 
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    await apiRequest('/medications', {
-      method: 'POST',
-      body: JSON.stringify({ name, dosageText, stockCurrent, stockMinAlert, unitType }),
+  const adjustStock = async (med: Medication, delta: number) => {
+    const next = Math.max(0, med.stockCurrent + delta);
+    await apiRequest(`/medications/${med.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ stockCurrent: next }),
     });
-    setName('');
-    setDosageText('');
     load();
   };
 
-  const handleAddSchedule = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!scheduleMedId) return;
-    await apiRequest(`/medications/${scheduleMedId}/schedules`, {
-      method: 'POST',
-      body: JSON.stringify({ timeOfDay, doseQuantity: 1 }),
-    });
-    setScheduleMedId('');
+  const removeMed = async (id: string) => {
+    await apiRequest(`/medications/${id}`, { method: 'DELETE' });
     load();
   };
+
+  const filtered = meds.filter((m) => {
+    const matchesSearch = m.name.toLowerCase().includes(search.toLowerCase());
+    const matchesLight = filterLight === 'TODOS' || m.trafficLight === filterLight;
+    return matchesSearch && matchesLight;
+  });
 
   return (
-    <div className="space-y-6">
-      <h2 className="text-2xl font-bold text-slate-900">Pastillero e Inventario</h2>
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
+          <div className="relative flex-1 max-w-xs">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Buscar medicamento..."
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
+            />
+          </div>
+          {(['TODOS', 'ROJO', 'AMARILLO', 'VERDE'] as const).map((light) => (
+            <button
+              key={light}
+              type="button"
+              onClick={() => setFilterLight(light)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                filterLight === light
+                  ? 'bg-slate-900 text-white border-slate-900'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {light}
+            </button>
+          ))}
+        </div>
 
-      <form onSubmit={handleCreate} className="bg-white p-5 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-        <div className="md:col-span-2">
-          <label className="text-xs font-medium text-slate-600">Medicamento</label>
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Losartán" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-slate-600">Dosis</label>
-          <input required value={dosageText} onChange={(e) => setDosageText(e.target.value)} placeholder="50 mg" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-slate-600">Stock</label>
-          <input type="number" min={0} value={stockCurrent} onChange={(e) => setStockCurrent(Number(e.target.value))} className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-slate-600">Unidad</label>
-          <input required value={unitType} onChange={(e) => setUnitType(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand text-white text-sm font-medium">
-          <Plus className="w-4 h-4" /> Guardar
+        <button
+          type="button"
+          onClick={() => setShowCreate(true)}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 shadow-sm"
+        >
+          <Plus className="w-4 h-4" /> Nuevo medicamento
         </button>
-      </form>
-
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
-            <tr>
-              <th className="p-4">Medicamento</th>
-              <th className="p-4">Dosis</th>
-              <th className="p-4">Stock</th>
-              <th className="p-4">Días est.</th>
-              <th className="p-4">Semáforo</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {meds.map((m) => (
-              <tr key={m.id}>
-                <td className="p-4 font-semibold text-slate-900">{m.name}</td>
-                <td className="p-4 text-slate-700">{m.dosageText}</td>
-                <td className="p-4 text-slate-700">{m.stockCurrent} {m.unitType}</td>
-                <td className="p-4 text-slate-700">{m.daysRemaining ?? '—'}</td>
-                <td className="p-4">
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${BADGE_STYLE[m.trafficLight]}`}>
-                    {m.trafficLight}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </div>
 
-      <form onSubmit={handleAddSchedule} className="bg-white p-5 rounded-2xl border border-slate-200 flex flex-wrap gap-3 items-end">
-        <div className="flex-1 min-w-[200px]">
-          <label className="text-xs font-medium text-slate-600">Agregar horario a medicamento</label>
-          <select value={scheduleMedId} onChange={(e) => setScheduleMedId(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm">
-            <option value="">Seleccionar...</option>
-            {meds.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-          </select>
+      {filtered.length === 0 ? (
+        <EmptyState icon={<Pill className="w-6 h-6" />} title="No hay medicamentos" description="Crea el primer medicamento o ajusta los filtros de búsqueda." />
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <tr>
+                <th className="p-4">Medicamento</th>
+                <th className="p-4">Dosis</th>
+                <th className="p-4">Stock</th>
+                <th className="p-4">Días est.</th>
+                <th className="p-4">Semáforo</th>
+                <th className="p-4 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filtered.map((m) => (
+                <tr key={m.id} className="hover:bg-slate-50/60">
+                  <td className="p-4 font-semibold text-slate-900">{m.name}</td>
+                  <td className="p-4 text-slate-600">{m.dosageText}</td>
+                  <td className="p-4">
+                    <div className="inline-flex items-center gap-2">
+                      <button type="button" onClick={() => adjustStock(m, -1)} className="w-6 h-6 rounded-lg border border-slate-300 text-xs hover:bg-slate-100">-</button>
+                      <span className="font-medium text-slate-800">{m.stockCurrent} {m.unitType}</span>
+                      <button type="button" onClick={() => adjustStock(m, 5)} className="px-1.5 h-6 rounded-lg border border-slate-300 text-xs hover:bg-slate-100">+5</button>
+                    </div>
+                  </td>
+                  <td className="p-4 text-slate-600">{m.daysRemaining ?? '—'}</td>
+                  <td className="p-4"><StatusBadge value={m.trafficLight} /></td>
+                  <td className="p-4 text-right space-x-2">
+                    <button type="button" onClick={() => setScheduleTarget(m)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-100">
+                      <Clock className="w-3.5 h-3.5" /> Horario
+                    </button>
+                    <button type="button" onClick={() => removeMed(m.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div>
-          <label className="text-xs font-medium text-slate-600">Hora</label>
-          <input type="time" value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)} className="mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        </div>
-        <button type="submit" className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-medium">
-          Agregar horario
-        </button>
-      </form>
+      )}
+
+      {showCreate && <MedicationFormModal onClose={() => setShowCreate(false)} onSaved={load} />}
+      {scheduleTarget && (
+        <ScheduleModal
+          medicationId={scheduleTarget.id}
+          medicationName={scheduleTarget.name}
+          onClose={() => setScheduleTarget(null)}
+          onSaved={load}
+        />
+      )}
     </div>
   );
 }
