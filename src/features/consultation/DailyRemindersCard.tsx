@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { apiRequest } from '../../core/http/http.client';
 import { DailyReminder } from '../../core/types/models';
 
@@ -12,6 +13,7 @@ export function DailyRemindersCard({ reminders, onChanged }: Props) {
   const [message, setMessage] = useState('');
   const [timeOfDay, setTimeOfDay] = useState('19:00');
   const [reminderDate, setReminderDate] = useState('');
+  const [removeTarget, setRemoveTarget] = useState<DailyReminder | null>(null);
 
   const handleAdd = async (e: FormEvent) => {
     e.preventDefault();
@@ -68,13 +70,27 @@ export function DailyRemindersCard({ reminders, onChanged }: Props) {
                 </p>
                 <p className="text-xs text-slate-600">{r.message}</p>
               </div>
-              <button type="button" onClick={() => handleDeactivate(r.id)} className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700">
+              <button type="button" onClick={() => setRemoveTarget(r)} className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700">
                 Quitar
               </button>
             </div>
           ))
         )}
       </div>
+
+      {removeTarget && (
+        <ConfirmDialog
+          title={`¿Quitar "${removeTarget.title}"?`}
+          description="Dejará de aparecer y sonar en la aplicación de la abuela."
+          confirmLabel="Sí, quitar"
+          onCancel={() => setRemoveTarget(null)}
+          onConfirm={() => {
+            const id = removeTarget.id;
+            setRemoveTarget(null);
+            void handleDeactivate(id);
+          }}
+        />
+      )}
     </div>
   );
 }

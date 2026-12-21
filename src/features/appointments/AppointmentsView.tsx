@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from 'react';
 import { Calendar, Check, MapPin, Plus, X } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
@@ -14,6 +15,7 @@ export function AppointmentsView() {
   const [title, setTitle] = useState('');
   const [scheduledAt, setScheduledAt] = useState('');
   const [location, setLocation] = useState('');
+  const [cancelTarget, setCancelTarget] = useState<Appointment | null>(null);
 
   const load = useCallback(() => {
     apiRequest<Appointment[]>('/appointments').then(setItems).catch(() => undefined);
@@ -117,7 +119,7 @@ export function AppointmentsView() {
                       <button type="button" onClick={() => updateStatus(apt.id, 'DONE')} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
                         <Check className="w-3.5 h-3.5" /> Realizada
                       </button>
-                      <button type="button" onClick={() => updateStatus(apt.id, 'CANCELLED')} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium">
+                      <button type="button" onClick={() => setCancelTarget(apt)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-600 border border-slate-200 text-xs font-medium">
                         <X className="w-3.5 h-3.5" /> Cancelar
                       </button>
                     </div>
@@ -128,6 +130,19 @@ export function AppointmentsView() {
           )}
         </div>
       </div>
+      {cancelTarget && (
+        <ConfirmDialog
+          title={`¿Cancelar "${cancelTarget.title}"?`}
+          description="Esta cita o reclamo quedará marcado como cancelado."
+          confirmLabel="Sí, cancelar"
+          onCancel={() => setCancelTarget(null)}
+          onConfirm={() => {
+            const id = cancelTarget.id;
+            setCancelTarget(null);
+            void updateStatus(id, 'CANCELLED');
+          }}
+        />
+      )}
     </div>
   );
 }

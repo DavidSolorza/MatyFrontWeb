@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { Download, Eye, FileImage, Trash2, Upload, ZoomIn, ZoomOut } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { apiFetchBlobUrl, apiRequest } from '../../core/http/http.client';
 import { MedicalDocument } from '../../core/types/models';
@@ -16,6 +17,7 @@ export function DocumentsVaultView() {
   const [feedback, setFeedback] = useState<{ text: string; ok: boolean } | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [deleteTarget, setDeleteTarget] = useState<MedicalDocument | null>(null);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(() => {
@@ -123,7 +125,7 @@ export function DocumentsVaultView() {
                 <button type="button" onClick={() => openPreview(d.id)} className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
                   <Eye className="w-4 h-4" /> Ver con Zoom
                 </button>
-                <button type="button" onClick={() => removeDoc(d.id)} className="px-3 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100">
+                <button type="button" onClick={() => setDeleteTarget(d)} className="px-3 py-2 rounded-xl bg-red-50 text-red-700 hover:bg-red-100">
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
@@ -144,6 +146,18 @@ export function DocumentsVaultView() {
             <img src={previewUrl} alt="Fórmula médica" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left' }} className="max-w-full h-auto rounded-xl transition-transform" />
           </div>
         </div>
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`¿Eliminar "${deleteTarget.title}"?`}
+          description="Se borrará permanentemente esta imagen de la bóveda médica."
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            const id = deleteTarget.id;
+            setDeleteTarget(null);
+            void removeDoc(id);
+          }}
+        />
       )}
     </div>
   );

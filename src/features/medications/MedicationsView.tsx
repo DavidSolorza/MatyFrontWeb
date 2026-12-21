@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Clock, Pill, Plus, Search, Trash2 } from 'lucide-react';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
@@ -13,6 +14,7 @@ export function MedicationsView() {
   const [filterLight, setFilterLight] = useState<'TODOS' | TrafficLight>('TODOS');
   const [showCreate, setShowCreate] = useState(false);
   const [scheduleTarget, setScheduleTarget] = useState<Medication | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Medication | null>(null);
 
   const load = useCallback(() => {
     apiRequest<Medication[]>('/medications').then(setMeds).catch(() => undefined);
@@ -118,7 +120,7 @@ export function MedicationsView() {
                     <button type="button" onClick={() => setScheduleTarget(m)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-medium hover:bg-slate-100">
                       <Clock className="w-3.5 h-3.5" /> Horario
                     </button>
-                    <button type="button" onClick={() => removeMed(m.id)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50">
+                    <button type="button" onClick={() => setDeleteTarget(m)} className="p-1.5 rounded-lg text-red-600 hover:bg-red-50">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </td>
@@ -136,6 +138,18 @@ export function MedicationsView() {
           medicationName={scheduleTarget.name}
           onClose={() => setScheduleTarget(null)}
           onSaved={load}
+        />
+      )}
+      {deleteTarget && (
+        <ConfirmDialog
+          title={`¿Eliminar ${deleteTarget.name}?`}
+          description="Se quitará del pastillero activo y dejará de sonar en la aplicación de la abuela."
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            const id = deleteTarget.id;
+            setDeleteTarget(null);
+            void removeMed(id);
+          }}
         />
       )}
     </div>
