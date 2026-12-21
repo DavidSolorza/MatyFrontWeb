@@ -1,0 +1,74 @@
+export type TrafficLight = 'VERDE' | 'AMARILLO' | 'ROJO';
+
+export interface Medication {
+  id: string;
+  name: string;
+  dosageText: string;
+  stockCurrent: number;
+  stockMinAlert: number;
+  unitType: string;
+  isActive: boolean;
+  notes: string;
+  daysRemaining: number | null;
+  trafficLight: TrafficLight;
+}
+
+export interface DoseLog {
+  id: string;
+  medicationId: string;
+  scheduleId: string | null;
+  takenAt: string;
+  quantityTaken: number;
+  status: 'TAKEN' | 'SKIPPED';
+  notes: string;
+}
+
+export interface MedicalDocument {
+  id: string;
+  title: string;
+  category: 'FORMULA' | 'ORDEN' | 'EXAMEN' | 'OTRO';
+  doctorName: string;
+  issueDate: string;
+}
+
+export interface Appointment {
+  id: string;
+  type: 'CITA_MEDICA' | 'RECLAMO_MEDICAMENTO';
+  title: string;
+  scheduledAt: string;
+  location: string;
+  notes: string;
+  status: 'PENDING' | 'DONE' | 'CANCELLED';
+}
+
+export interface DailyReminder {
+  id: string;
+  title: string;
+  message: string;
+  timeOfDay: string;
+  isActive: boolean;
+}
+
+export interface EvolutionNote {
+  id: string;
+  mood: string;
+  sleepQuality: string;
+  symptoms: string;
+  content: string;
+  recordedAt: string;
+}
+
+export interface AbuelaSyncPayload {
+  syncedAt: string;
+  schedules: {
+    scheduleId: string;
+    medicationId: string;
+    medicationName: string;
+    dosageText: string;
+    unitType: string;
+    timeOfDay: string;
+    doseQuantity: number;
+  }[];
+  dailyReminders: DailyReminder[];
+  todayAppointments: Appointment[];
+}
