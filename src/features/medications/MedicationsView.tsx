@@ -55,18 +55,23 @@ export function MedicationsView() {
               className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 bg-white text-sm"
             />
           </div>
-          {(['TODOS', 'ROJO', 'AMARILLO', 'VERDE'] as const).map((light) => (
+          {([
+            { id: 'TODOS', label: 'Todos' },
+            { id: 'ROJO', label: 'Rojo (≤ 3 días)' },
+            { id: 'AMARILLO', label: 'Amarillo (4–7 días)' },
+            { id: 'VERDE', label: 'Verde (+7 días)' },
+          ] as const).map((item) => (
             <button
-              key={light}
+              key={item.id}
               type="button"
-              onClick={() => setFilterLight(light)}
+              onClick={() => setFilterLight(item.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
-                filterLight === light
+                filterLight === item.id
                   ? 'bg-slate-900 text-white border-slate-900'
                   : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
               }`}
             >
-              {light}
+              {item.label}
             </button>
           ))}
         </div>

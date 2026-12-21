@@ -82,11 +82,11 @@ export function ConsultationView() {
           <form onSubmit={handleAddNote} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3 shadow-sm">
             <h3 className="text-base font-bold text-slate-900">Nueva Nota de Evolución</h3>
             <div className="grid grid-cols-2 gap-2">
-              <input value={mood} onChange={(e) => setMood(e.target.value)} placeholder="Ánimo (ej. Tranquila)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-              <input value={sleepQuality} onChange={(e) => setSleepQuality(e.target.value)} placeholder="Sueño (ej. 7 horas)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input value={mood} onChange={(e) => setMood(e.target.value)} placeholder="¿Cómo estuvo de ánimo? (ej. Tranquila)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input value={sleepQuality} onChange={(e) => setSleepQuality(e.target.value)} placeholder="¿Cómo durmió? (ej. 7 horas seguidas)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
-            <input value={symptoms} onChange={(e) => setSymptoms(e.target.value)} placeholder="Síntomas observados (opcional)" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            <textarea required value={content} onChange={(e) => setContent(e.target.value)} placeholder="Observación para llevar al médico..." className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" rows={3} />
+            <input value={symptoms} onChange={(e) => setSymptoms(e.target.value)} placeholder="¿Tuvo síntomas o molestias? (ej. Mareo leve en la mañana)" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <textarea required value={content} onChange={(e) => setContent(e.target.value)} placeholder="Anota aquí lo importante para contarle al médico en la próxima cita (ej. Se tomó la presión en 120/80, comió bien)..." className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" rows={3} />
             <button type="submit" className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700">Guardar nota</button>
           </form>
 
