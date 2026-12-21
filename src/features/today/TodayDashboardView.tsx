@@ -128,6 +128,19 @@ export function TodayDashboardView() {
               ))
             )}
           </div>
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-3 shadow-sm">
+            <h3 className="text-base font-bold text-slate-900">Recordatorios Diarios</h3>
+            {(syncData?.dailyReminders ?? []).length === 0 ? (
+              <p className="text-sm text-slate-500">Sin recordatorios diarios activos.</p>
+            ) : (
+              (syncData?.dailyReminders ?? []).map((r) => (
+                <div key={r.id} className="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                  <p className="text-xs font-bold text-amber-800">{r.timeOfDay.slice(0, 5)} — {r.title}</p>
+                  <p className="text-xs text-slate-700 mt-0.5">{r.message}</p>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>

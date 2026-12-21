@@ -69,6 +69,14 @@ export function ConsultationView() {
     load();
   };
 
+  const handleDeactivateReminder = async (id: string) => {
+    await apiRequest(`/daily-reminders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    });
+    load();
+  };
+
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -81,9 +89,9 @@ export function ConsultationView() {
         <div className="space-y-4">
           <form onSubmit={handleAddNote} className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3 shadow-sm">
             <h3 className="text-base font-bold text-slate-900">Nueva Nota de Evolución</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <input value={mood} onChange={(e) => setMood(e.target.value)} placeholder="¿Cómo estuvo de ánimo? (ej. Tranquila)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-              <input value={sleepQuality} onChange={(e) => setSleepQuality(e.target.value)} placeholder="¿Cómo durmió? (ej. 7 horas seguidas)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input value={mood} onChange={(e) => setMood(e.target.value)} placeholder="Ánimo (ej. Tranquila, contenta)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <input value={sleepQuality} onChange={(e) => setSleepQuality(e.target.value)} placeholder="Sueño (ej. 7 horas seguidas)" className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             </div>
             <input value={symptoms} onChange={(e) => setSymptoms(e.target.value)} placeholder="¿Tuvo síntomas o molestias? (ej. Mareo leve en la mañana)" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <textarea required value={content} onChange={(e) => setContent(e.target.value)} placeholder="Anota aquí lo importante para contarle al médico en la próxima cita (ej. Se tomó la presión en 120/80, comió bien)..." className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" rows={3} />
@@ -130,6 +138,25 @@ export function ConsultationView() {
             <input required value={remMsg} onChange={(e) => setRemMsg(e.target.value)} placeholder="Mensaje (ej. Escribir en tu agenda de vida)" className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
             <button type="submit" className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm font-semibold">Agregar recordatorio</button>
           </form>
+
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-2.5 shadow-sm">
+            <h4 className="text-sm font-bold text-slate-900">Recordatorios Activos ({reminders.length})</h4>
+            {reminders.length === 0 ? (
+              <p className="text-xs text-slate-400">No hay recordatorios diarios activos.</p>
+            ) : (
+              reminders.map((r) => (
+                <div key={r.id} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900">{r.timeOfDay.slice(0, 5)} — {r.title}</p>
+                    <p className="text-xs text-slate-600">{r.message}</p>
+                  </div>
+                  <button type="button" onClick={() => handleDeactivateReminder(r.id)} className="text-xs px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-700">
+                    Quitar
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
         </div>
       </div>
     </div>
