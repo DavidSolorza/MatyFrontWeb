@@ -27,6 +27,8 @@ export function MonthlyCalendar({ appointments, selectedDate, onSelectDate }: Pr
   ];
 
   const monthLabel = cursor.toLocaleDateString('es-CO', { month: 'long', year: 'numeric' });
+  const now = new Date();
+  const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
   const eventsOnDay = (day: number) => {
     const prefix = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -58,14 +60,19 @@ export function MonthlyCalendar({ appointments, selectedDate, onSelectDate }: Pr
           const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
           const evs = eventsOnDay(day);
           const isSelected = selectedDate === iso;
+          const isToday = iso === todayIso;
+          const cellStyle = isSelected
+            ? 'bg-teal-600 text-white border-teal-600 font-bold'
+            : isToday
+              ? 'bg-teal-50 border-2 border-teal-500 text-teal-900 font-bold ring-2 ring-teal-500/20'
+              : 'bg-slate-50/70 border-slate-200 hover:bg-teal-50 text-slate-800';
           return (
             <button
               key={iso}
               type="button"
               onClick={() => onSelectDate(isSelected ? null : iso)}
-              className={`h-12 rounded-xl border text-xs flex flex-col items-center justify-center gap-1 transition ${
-                isSelected ? 'bg-teal-600 text-white border-teal-600 font-bold' : 'bg-slate-50/70 border-slate-200 hover:bg-teal-50 text-slate-800'
-              }`}
+              title={isToday ? 'Hoy' : undefined}
+              className={`h-12 rounded-xl border text-xs flex flex-col items-center justify-center gap-1 transition ${cellStyle}`}
             >
               <span>{day}</span>
               {evs.length > 0 && (
