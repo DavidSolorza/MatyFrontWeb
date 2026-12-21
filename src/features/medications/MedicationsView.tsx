@@ -57,9 +57,9 @@ export function MedicationsView() {
           </div>
           {([
             { id: 'TODOS', label: 'Todos' },
-            { id: 'ROJO', label: 'Rojo (≤ 3 días)' },
-            { id: 'AMARILLO', label: 'Amarillo (4–7 días)' },
-            { id: 'VERDE', label: 'Verde (+7 días)' },
+            { id: 'ROJO', label: 'Faltante (≤ 3 días)' },
+            { id: 'AMARILLO', label: 'Por acabarse (4–7 días)' },
+            { id: 'VERDE', label: 'Suficiente (+7 días)' },
           ] as const).map((item) => (
             <button
               key={item.id}

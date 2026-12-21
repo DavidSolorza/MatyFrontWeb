@@ -9,6 +9,17 @@ const STYLES: Record<string, string> = {
   SKIPPED: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
+const LABELS: Record<string, string> = {
+  VERDE: 'Suficiente',
+  AMARILLO: 'Por acabarse',
+  ROJO: 'Faltante',
+  PENDING: 'Pendiente',
+  DONE: 'Completada',
+  CANCELLED: 'Cancelada',
+  TAKEN: 'Tomada',
+  SKIPPED: 'Omitida',
+};
+
 interface Props {
   value: string;
   label?: string;
@@ -18,7 +29,7 @@ export function StatusBadge({ value, label }: Props) {
   const cls = STYLES[value] ?? 'bg-slate-100 text-slate-700 border-slate-200';
   return (
     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}`}>
-      {label ?? value}
+      {label ?? LABELS[value] ?? value}
     </span>
   );
 }
