@@ -3,11 +3,12 @@ import { Bell, CheckCircle2, Stethoscope } from 'lucide-react';
 import { StatCard } from '../../components/ui/StatCard';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
-import { DailyReminder, DoseLog, EvolutionNote } from '../../core/types/models';
+import { DailyReminder, DoseLog, EvolutionNote, Medication } from '../../core/types/models';
 import { DailyRemindersCard } from './DailyRemindersCard';
 
 export function ConsultationView() {
   const [logs, setLogs] = useState<DoseLog[]>([]);
+  const [meds, setMeds] = useState<Medication[]>([]);
   const [notes, setNotes] = useState<EvolutionNote[]>([]);
   const [reminders, setReminders] = useState<DailyReminder[]>([]);
   const [from, setFrom] = useState('');
@@ -25,11 +26,13 @@ export function ConsultationView() {
 
     Promise.all([
       apiRequest<DoseLog[]>(`/dose-logs${q}`),
+      apiRequest<Medication[]>('/medications'),
       apiRequest<EvolutionNote[]>('/notes'),
       apiRequest<DailyReminder[]>('/daily-reminders'),
     ])
-      .then(([l, n, r]) => {
+      .then(([l, m, n, r]) => {
         setLogs(l);
+        setMeds(m);
         setNotes(n);
         setReminders(r);
       })
@@ -40,6 +43,7 @@ export function ConsultationView() {
     load();
   }, [load]);
 
+  const medMap = new Map(meds.map((m) => [m.id, m]));
   const takenCount = logs.filter((l) => l.status === 'TAKEN').length;
   const adherence = logs.length > 0 ? Math.round((takenCount / logs.length) * 100) : 100;
 
@@ -91,19 +95,30 @@ export function ConsultationView() {
         <div className="space-y-4">
           <div className="bg-white p-5 rounded-2xl border border-slate-200 space-y-3 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-base font-bold text-slate-900">Historial de Tomas</h3>
+              <h3 className="text-base font-bold text-slate-900">Historial Detallado de Tomas</h3>
               <div className="flex gap-2">
                 <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="px-2 py-1 rounded-lg border border-slate-300 text-xs" />
                 <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="px-2 py-1 rounded-lg border border-slate-300 text-xs" />
               </div>
             </div>
-            <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
-              {logs.map((l) => (
-                <div key={l.id} className="py-2 flex items-center justify-between text-xs">
-                  <span className="text-slate-600">{new Date(l.takenAt).toLocaleString()}</span>
-                  <StatusBadge value={l.status} />
-                </div>
-              ))}
+            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100">
+              {logs.map((l) => {
+                const med = medMap.get(l.medicationId);
+                return (
+                  <div key={l.id} className="py-2.5 flex items-center justify-between gap-3 text-xs">
+                    <div className="space-y-0.5">
+                      <p className="font-semibold text-slate-900">
+                        {med ? `${med.name} (${med.dosageText})` : 'Medicamento'}
+                      </p>
+                      <p className="text-slate-500">
+                        {new Date(l.takenAt).toLocaleString()} · Cantidad: {l.quantityTaken} {med?.unitType ?? ''}
+                        {l.notes ? ` · Nota: ${l.notes}` : ''}
+                      </p>
+                    </div>
+                    <StatusBadge value={l.status} />
+                  </div>
+                );
+              })}
               {logs.length === 0 && <p className="text-xs text-slate-400 py-4">Sin registros en este rango.</p>}
             </div>
           </div>
