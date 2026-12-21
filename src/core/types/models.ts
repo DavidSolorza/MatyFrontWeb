@@ -46,6 +46,7 @@ export interface DailyReminder {
   title: string;
   message: string;
   timeOfDay: string;
+  reminderDate?: string | null;
   isActive: boolean;
 }
 
