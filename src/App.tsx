@@ -11,7 +11,7 @@ export function App() {
 
   return (
     <CuidadoraLayout activeTab={tab} onSelectTab={setTab}>
-      {tab === 'today' && <TodayDashboardView />}
+      {tab === 'today' && <TodayDashboardView onGoToReminders={() => setTab('consultation')} />}
       {tab === 'medications' && <MedicationsView />}
       {tab === 'documents' && <DocumentsVaultView />}
       {tab === 'appointments' && <AppointmentsView />}

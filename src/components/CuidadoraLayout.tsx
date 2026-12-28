@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { Calendar, FileImage, Home, Pill, Stethoscope, Wifi, WifiOff } from 'lucide-react';
 import { apiRequest } from '../core/http/http.client';
+import { formatSpanishDate } from '../core/utils/format.helper';
 
 export type CuidadoraTab = 'today' | 'medications' | 'documents' | 'appointments' | 'consultation';
 
@@ -28,11 +29,7 @@ export function CuidadoraLayout({ activeTab, onSelectTab, children }: Props) {
   }, []);
 
   const currentLabel = NAV_ITEMS.find((n) => n.id === activeTab)?.label ?? 'Panel';
-  const todayLabel = new Date().toLocaleDateString('es-CO', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const todayLabel = formatSpanishDate();
 
   return (
     <div className="min-h-screen bg-canvas flex flex-col md:flex-row">
@@ -87,7 +84,7 @@ export function CuidadoraLayout({ activeTab, onSelectTab, children }: Props) {
         <header className="bg-white/80 backdrop-blur border-b border-slate-200 px-6 md:px-8 py-4 flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-slate-900">{currentLabel}</h2>
-            <p className="text-xs text-slate-500 capitalize">{todayLabel}</p>
+            <p className="text-xs text-slate-500">{todayLabel}</p>
           </div>
         </header>
         <main className="flex-1 p-6 md:p-8 max-w-6xl w-full mx-auto">{children}</main>
