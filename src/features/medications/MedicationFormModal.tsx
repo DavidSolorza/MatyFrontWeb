@@ -2,69 +2,89 @@ import { FormEvent, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { apiRequest } from '../../core/http/http.client';
 import { Medication, TrackingMode } from '../../core/types/models';
-import { stripLeadingZeros } from '../../core/utils/format.helper';
+import { FormFieldsState, PresentationFields } from './PresentationFields';
 import { computeScheduleTimes } from './schedule.helper';
 import { UnitCombobox } from './UnitCombobox';
 
 interface Props { onClose: () => void; onSaved: () => void; }
 
+function buildSummary(mode: TrackingMode, f: FormFieldsState, times: string[]): string {
+  const stock = Number(f.stockStr || '0');
+  const dose = Number(f.doseStr || '1');
+  if (mode === 'CONTAINER_ONLY' || (mode === 'DROP_BOTTLE' && f.dropsContainerOnly)) {
+    return 'Controlado por envase · Solo enviará recordatorio de horario (sin descuento automático).';
+  }
+  if (mode === 'DROP_BOTTLE') {
+    const drops = Number(f.mlStr || '10') * 20;
+    const perDay = Math.max(1, times.length) * dose;
+    const days = stock > 0 ? Math.min(30, Math.floor((stock * drops) / perDay)) : 0;
+    return `Frasco en uso: ~${f.mlStr || '10'} mL (~${drops} gotas) · Alcanza para ${days} días (tope 30d por apertura)`;
+  }
+  if (mode === 'INSULIN_PEN') {
+    const uiPen = Number(f.penUiStr || '300');
+    const priming = Number(f.primingStr || '2');
+    const realUse = dose + priming;
+    const perDay = Math.max(1, times.length) * realUse;
+    const days = stock > 0 ? Math.min(28, Math.floor((stock * uiPen) / perDay)) : 0;
+    return `Pluma actual: ${uiPen} UI · Consumo real: ${realUse} UI/aplicación (${dose} + ${priming} purga) → Alcanza para ${days} días (tope 28d)`;
+  }
+  const perDay = times.length * dose;
+  const days = perDay > 0 && stock > 0 ? Math.floor(stock / perDay) : null;
+  return times.length > 0
+    ? `${times.length} tomas/día (${times.join(' · ')}) → ${days !== null ? `Alcanza para ${days} días` : 'Ingresa la cantidad'}`
+    : 'Agrega al menos un horario para calcular los días.';
+}
+
 export function MedicationFormModal({ onClose, onSaved }: Props) {
   const [name, setName] = useState('');
   const [dosageText, setDosageText] = useState('');
-  const [stockStr, setStockStr] = useState('');
-  const [alertStr, setAlertStr] = useState('5');
   const [unitType, setUnitType] = useState('pastillas');
-  const [trackingMode, setTrackingMode] = useState<TrackingMode>('DISCRETE');
-  const [mlStr, setMlStr] = useState('10');
+  const [mode, setMode] = useState<TrackingMode>('DISCRETE');
+  const [fields, setFields] = useState<FormFieldsState>({
+    stockStr: '', alertStr: '5', doseStr: '', mlStr: '10', penUiStr: '300', primingStr: '2', openedAt: '', dropsContainerOnly: false, notes: '',
+  });
   const [scheduleMode, setScheduleMode] = useState<'AUTO' | 'MANUAL'>('MANUAL');
   const [everyHours, setEveryHours] = useState(8);
   const [firstTime, setFirstTime] = useState('08:00');
   const [manualTimes, setManualTimes] = useState<string[]>(['08:00']);
   const [newTime, setNewTime] = useState('14:00');
-  const [doseStr, setDoseStr] = useState('1');
   const [saving, setSaving] = useState(false);
 
   const times = scheduleMode === 'AUTO' ? computeScheduleTimes(firstTime, everyHours) : manualTimes;
 
-  const handleModeChange = (mode: TrackingMode) => {
-    setTrackingMode(mode);
-    if (mode === 'INSULIN_PEN') setUnitType('inyección / pluma');
-    if (mode === 'DROP_BOTTLE') setUnitType('gotas (frasco)');
-    if (mode === 'DISCRETE') setUnitType('pastillas');
+  const handleModeChange = (next: TrackingMode) => {
+    setMode(next);
+    if (next === 'INSULIN_PEN') setUnitType('UI');
+    else if (next === 'DROP_BOTTLE') setUnitType('gotas (frasco)');
+    else if (next === 'CONTAINER_ONLY') setUnitType('envases');
+    else setUnitType('pastillas');
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const stockCurrent = Number(stockStr || '0');
-      const stockMinAlert = Number(alertStr || '0');
-      const doseQuantity = Number(doseStr || '1');
-      const isPen = trackingMode === 'INSULIN_PEN';
-      const isDrop = trackingMode === 'DROP_BOTTLE';
+      const effectiveMode: TrackingMode = mode === 'DROP_BOTTLE' && fields.dropsContainerOnly ? 'CONTAINER_ONLY' : mode;
+      const isPen = effectiveMode === 'INSULIN_PEN';
+      const isDrop = effectiveMode === 'DROP_BOTTLE';
       const created = await apiRequest<Medication>('/medications', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
           dosageText: dosageText.trim(),
-          stockCurrent,
-          stockMinAlert,
+          stockCurrent: Number(fields.stockStr || '0'),
+          stockMinAlert: Number(fields.alertStr || '5'),
           unitType: unitType.trim() || 'pastillas',
-          trackingMode,
-          containerCapacity: isPen ? 300 : isDrop ? Number(mlStr || '10') * 20 : null,
-          primingUnits: isPen ? 2 : 0,
+          trackingMode: effectiveMode,
+          containerCapacity: isPen ? Number(fields.penUiStr || '300') : isDrop ? Number(fields.mlStr || '10') * 20 : null,
+          primingUnits: isPen ? Number(fields.primingStr || '2') : 0,
           inUseMaxDays: isPen ? 28 : isDrop ? 30 : null,
-          openedAt: isPen || isDrop ? new Date().toISOString() : null,
+          openedAt: fields.openedAt ? new Date(fields.openedAt).toISOString() : null,
+          notes: fields.notes.trim(),
         }),
       });
-      await Promise.all(
-        times.map((timeOfDay) =>
-          apiRequest(`/medications/${created.id}/schedules`, {
-            method: 'POST',
-            body: JSON.stringify({ timeOfDay, doseQuantity }),
-          }),
-        ),
-      );
+      const doseQty = Number(fields.doseStr || '1');
+      await Promise.all(times.map((timeOfDay) => apiRequest(`/medications/${created.id}/schedules`, { method: 'POST', body: JSON.stringify({ timeOfDay, doseQuantity: doseQty }) })));
       onSaved();
       onClose();
     } finally {
@@ -82,17 +102,17 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input required minLength={2} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre (ej. Amoxicilina)" className="min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-          <input value={dosageText} onChange={(e) => setDosageText(e.target.value)} placeholder="Concentración (ej. 500 mg, 20 mg)" className="min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          <input value={dosageText} onChange={(e) => setDosageText(e.target.value)} placeholder="Concentración (ej. 500 mg)" className="min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label className="text-xs text-slate-500">Presentación / cálculo</label>
-            <select value={trackingMode} onChange={(e) => handleModeChange(e.target.value as TrackingMode)} className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
+            <select value={mode} onChange={(e) => handleModeChange(e.target.value as TrackingMode)} className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
               <option value="DISCRETE">Pastillas / unidades</option>
-              <option value="INSULIN_PEN">Pluma insulina (300 UI, 28d)</option>
-              <option value="DROP_BOTTLE">Frasco de gotas (mL, 30d)</option>
-              <option value="CONTAINER_ONLY">Solo envase (en uso)</option>
+              <option value="DROP_BOTTLE">Gotas / frasco</option>
+              <option value="INSULIN_PEN">Inyección / Pluma (Insulina)</option>
+              <option value="CONTAINER_ONLY">Aplicable / Uso tópico</option>
             </select>
           </div>
           <div>
@@ -101,24 +121,7 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-2">
-          <div className="min-w-0">
-            <label className="text-xs text-slate-500">{trackingMode === 'DISCRETE' ? 'Cantidad' : 'Envases'}</label>
-            <input required inputMode="decimal" value={stockStr} onChange={(e) => setStockStr(stripLeadingZeros(e.target.value))} placeholder="ej. 30" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div className="min-w-0">
-            <label className="text-xs text-slate-500">Alerta mín.</label>
-            <input required inputMode="decimal" value={alertStr} onChange={(e) => setAlertStr(stripLeadingZeros(e.target.value))} placeholder="5" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          </div>
-          <div className="min-w-0">
-            <label className="text-xs text-slate-500">{trackingMode === 'DROP_BOTTLE' ? 'mL frasco' : 'Dosis/toma'}</label>
-            {trackingMode === 'DROP_BOTTLE' ? (
-              <input inputMode="numeric" value={mlStr} onChange={(e) => setMlStr(stripLeadingZeros(e.target.value))} placeholder="10" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            ) : (
-              <input inputMode="decimal" value={doseStr} onChange={(e) => setDoseStr(stripLeadingZeros(e.target.value))} placeholder="1" className="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-            )}
-          </div>
-        </div>
+        <PresentationFields mode={mode} state={fields} onChange={(patch) => setFields((prev) => ({ ...prev, ...patch }))} />
 
         <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -128,7 +131,6 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
               <button type="button" onClick={() => setScheduleMode('AUTO')} className={`px-2.5 py-1 rounded-md font-medium ${scheduleMode === 'AUTO' ? 'bg-teal-600 text-white' : 'text-slate-600'}`}>Por intervalo</button>
             </div>
           </div>
-
           {scheduleMode === 'AUTO' ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <select value={everyHours} onChange={(e) => setEveryHours(Number(e.target.value))} className="min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
@@ -150,20 +152,18 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
               <div className="flex flex-wrap gap-1.5">
                 {manualTimes.map((t) => (
                   <span key={t} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 text-xs font-semibold">
-                    {t}
-                    <button type="button" onClick={() => setManualTimes(manualTimes.filter((x) => x !== t))}><X className="w-3 h-3" /></button>
+                    {t} <button type="button" onClick={() => setManualTimes(manualTimes.filter((x) => x !== t))}><X className="w-3 h-3" /></button>
                   </span>
                 ))}
               </div>
             </div>
           )}
+          <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">{buildSummary(mode, fields, times)}</p>
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-300 text-sm">Cancelar</button>
-          <button disabled={saving} type="submit" className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 disabled:opacity-50">
-            {saving ? 'Guardando...' : 'Guardar todo'}
-          </button>
+          <button disabled={saving} type="submit" className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 disabled:opacity-50">{saving ? 'Guardando...' : 'Guardar todo'}</button>
         </div>
       </form>
     </div>
