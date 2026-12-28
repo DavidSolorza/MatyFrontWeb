@@ -113,6 +113,16 @@ export function MedicationsView() {
                     <td className="p-4">
                       <p className="font-semibold text-slate-900">{m.name}</p>
                       {m.dosageText && <p className="text-xs text-slate-500">{m.dosageText}</p>}
+                      {m.trackingMode === 'INSULIN_PEN' && (
+                        <p className="text-[11px] text-teal-700 mt-0.5">
+                          Pluma {m.containerCapacity ?? 300} UI · purga {m.primingUnits ?? 2} UI · {m.inUseMaxDays ?? 28}d
+                        </p>
+                      )}
+                      {m.trackingMode === 'DROP_BOTTLE' && (
+                        <p className="text-[11px] text-teal-700 mt-0.5">
+                          Gotas ({m.containerCapacity ?? 200} gotas) · {m.inUseMaxDays ?? 30}d
+                        </p>
+                      )}
                     </td>
                     <td className="p-4">
                       <div className="flex flex-wrap gap-1">

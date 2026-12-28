@@ -40,16 +40,18 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
       const effectiveMode: TrackingMode = mode === 'DROP_BOTTLE' && fields.dropsContainerOnly ? 'CONTAINER_ONLY' : mode;
       const isPen = effectiveMode === 'INSULIN_PEN';
       const isDrop = effectiveMode === 'DROP_BOTTLE';
+      const penUi = Number(fields.penUiStr || '300');
+      const rawStock = Number(fields.stockStr || '0');
       const created = await apiRequest<Medication>('/medications', {
         method: 'POST',
         body: JSON.stringify({
           name: name.trim(),
           dosageText: dosageText.trim(),
-          stockCurrent: Number(fields.stockStr || '0'),
+          stockCurrent: isPen ? rawStock * penUi : rawStock,
           stockMinAlert: Number(fields.alertStr || '5'),
           unitType: unitType.trim() || 'pastillas',
           trackingMode: effectiveMode,
-          containerCapacity: isPen ? Number(fields.penUiStr || '300') : isDrop ? Number(fields.mlStr || '10') * 20 : null,
+          containerCapacity: isPen ? penUi : isDrop ? Number(fields.mlStr || '10') * 20 : null,
           primingUnits: isPen ? Number(fields.primingStr || '2') : 0,
           inUseMaxDays: isPen ? 28 : isDrop ? 30 : null,
           openedAt: fields.openedAt ? new Date(fields.openedAt).toISOString() : null,
