@@ -3,37 +3,10 @@ import { Plus, X } from 'lucide-react';
 import { apiRequest } from '../../core/http/http.client';
 import { Medication, TrackingMode } from '../../core/types/models';
 import { FormFieldsState, PresentationFields } from './PresentationFields';
-import { computeScheduleTimes } from './schedule.helper';
+import { buildMedicationSummary, computeScheduleTimes } from './schedule.helper';
 import { UnitCombobox } from './UnitCombobox';
 
 interface Props { onClose: () => void; onSaved: () => void; }
-
-function buildSummary(mode: TrackingMode, f: FormFieldsState, times: string[]): string {
-  const stock = Number(f.stockStr || '0');
-  const dose = Number(f.doseStr || '1');
-  if (mode === 'CONTAINER_ONLY' || (mode === 'DROP_BOTTLE' && f.dropsContainerOnly)) {
-    return 'Controlado por envase · Solo enviará recordatorio de horario (sin descuento automático).';
-  }
-  if (mode === 'DROP_BOTTLE') {
-    const drops = Number(f.mlStr || '10') * 20;
-    const perDay = Math.max(1, times.length) * dose;
-    const days = stock > 0 ? Math.min(30, Math.floor((stock * drops) / perDay)) : 0;
-    return `Frasco en uso: ~${f.mlStr || '10'} mL (~${drops} gotas) · Alcanza para ${days} días (tope 30d por apertura)`;
-  }
-  if (mode === 'INSULIN_PEN') {
-    const uiPen = Number(f.penUiStr || '300');
-    const priming = Number(f.primingStr || '2');
-    const realUse = dose + priming;
-    const perDay = Math.max(1, times.length) * realUse;
-    const days = stock > 0 ? Math.min(28, Math.floor((stock * uiPen) / perDay)) : 0;
-    return `Pluma actual: ${uiPen} UI · Consumo real: ${realUse} UI/aplicación (${dose} + ${priming} purga) → Alcanza para ${days} días (tope 28d)`;
-  }
-  const perDay = times.length * dose;
-  const days = perDay > 0 && stock > 0 ? Math.floor(stock / perDay) : null;
-  return times.length > 0
-    ? `${times.length} tomas/día (${times.join(' · ')}) → ${days !== null ? `Alcanza para ${days} días` : 'Ingresa la cantidad'}`
-    : 'Agrega al menos un horario para calcular los días.';
-}
 
 export function MedicationFormModal({ onClose, onSaved }: Props) {
   const [name, setName] = useState('');
@@ -158,7 +131,7 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
               </div>
             </div>
           )}
-          <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">{buildSummary(mode, fields, times)}</p>
+          <p className="text-xs text-teal-900 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2">{buildMedicationSummary(mode, fields, times)}</p>
         </div>
 
         <div className="flex justify-end gap-2 pt-1">
