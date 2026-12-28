@@ -2,7 +2,7 @@ import { TrackingMode } from '../../core/types/models';
 import { FormFieldsState } from './PresentationFields';
 
 export function computeScheduleTimes(firstTime: string, everyHours: number): string[] {
-  if (everyHours <= 0 || everyHours > 24 || 24 % everyHours !== 0) {
+  if (everyHours <= 0 || everyHours > 24) {
     return [];
   }
   const [hStr, mStr] = firstTime.split(':');
@@ -10,10 +10,16 @@ export function computeScheduleTimes(firstTime: string, everyHours: number): str
   const minute = Number(mStr);
   if (Number.isNaN(startHour) || Number.isNaN(minute)) return [];
 
-  const count = 24 / everyHours;
+  if (24 % everyHours === 0) {
+    const count = 24 / everyHours;
+    return Array.from({ length: count }, (_, i) => {
+      const h = (startHour + i * everyHours) % 24;
+      return `${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+    });
+  }
+
   const times: string[] = [];
-  for (let i = 0; i < count; i++) {
-    const h = (startHour + i * everyHours) % 24;
+  for (let h = startHour; h < 24; h += everyHours) {
     times.push(`${String(h).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
   }
   return times;

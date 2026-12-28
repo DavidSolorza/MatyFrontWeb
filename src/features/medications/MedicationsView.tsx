@@ -5,7 +5,7 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
 import { AbuelaSyncPayload, Medication, TrafficLight } from '../../core/types/models';
-import { formatDoseUnit, stripLeadingZeros } from '../../core/utils/format.helper';
+import { formatConcentration, formatDoseUnit, stripLeadingZeros } from '../../core/utils/format.helper';
 import { MedicationFormModal } from './MedicationFormModal';
 import { ScheduleModal } from './ScheduleModal';
 
@@ -112,7 +112,7 @@ export function MedicationsView() {
                   <tr key={m.id} className="hover:bg-slate-50/60">
                     <td className="p-4">
                       <p className="font-semibold text-slate-900">{m.name}</p>
-                      {m.dosageText && <p className="text-xs text-slate-500">{m.dosageText}</p>}
+                      {m.dosageText && <p className="text-xs text-slate-500">{formatConcentration(m.dosageText)}</p>}
                       {m.trackingMode === 'INSULIN_PEN' && (
                         <p className="text-[11px] text-teal-700 mt-0.5">
                           Pluma {m.containerCapacity ?? 300} UI · purga {m.primingUnits ?? 2} UI · {m.inUseMaxDays ?? 28}d

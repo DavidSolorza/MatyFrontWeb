@@ -86,6 +86,7 @@ export function ScheduleModal({ medicationId, medicationName, onClose, onSaved }
               <option value={24}>Cada 24 h (1/día)</option>
               <option value={12}>Cada 12 h (2/día)</option>
               <option value={8}>Cada 8 h (3/día)</option>
+              <option value={5}>Cada 5 h (diurno)</option>
               <option value={6}>Cada 6 h (4/día)</option>
             </select>
             <input type="time" required value={timeOfDay} onChange={(e) => setTimeOfDay(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-300 text-sm" />

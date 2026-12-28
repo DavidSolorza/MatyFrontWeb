@@ -111,6 +111,7 @@ export function MedicationFormModal({ onClose, onSaved }: Props) {
               <select value={everyHours} onChange={(e) => setEveryHours(Number(e.target.value))} className="min-w-0 px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm">
                 <option value={8}>Cada 8 h (3/día)</option>
                 <option value={12}>Cada 12 h (2/día)</option>
+                <option value={5}>Cada 5 h (diurno)</option>
                 <option value={6}>Cada 6 h (4/día)</option>
                 <option value={24}>Cada 24 h (1/día)</option>
               </select>

@@ -1,5 +1,5 @@
 import { CheckCircle2, Clock, SkipForward, XCircle } from 'lucide-react';
-import { formatDoseUnit } from '../../core/utils/format.helper';
+import { formatConcentration, formatDoseUnit } from '../../core/utils/format.helper';
 
 export interface ScheduleItemView {
   scheduleId: string;
@@ -27,7 +27,7 @@ export function DoseRowCard({ item, statusKind, retryLabel, onAction }: Props) {
           <span>{item.timeOfDay.slice(0, 5)}</span>
         </div>
         <p className="font-semibold text-slate-900 mt-0.5">
-          {item.medicationName}{item.dosageText ? ` — ${item.dosageText}` : ''}
+          {item.medicationName}{item.dosageText ? ` — ${formatConcentration(item.dosageText)}` : ''}
         </p>
         <p className="text-xs text-slate-600">Dosis: {formatDoseUnit(item.doseQuantity, item.unitType)}</p>
       </div>

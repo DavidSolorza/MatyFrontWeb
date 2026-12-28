@@ -37,3 +37,9 @@ export function formatSpanishDate(date = new Date()): string {
 export function stripLeadingZeros(raw: string): string {
   return raw.replace(/^0+(?=\d)/, '');
 }
+
+export function formatConcentration(dosageText: string): string {
+  const clean = dosageText.trim();
+  if (!clean) return '';
+  return /^\d+(\.\d+)?$/.test(clean) ? `${clean} mg` : clean;
+}
