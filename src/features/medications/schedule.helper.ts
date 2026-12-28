@@ -42,8 +42,9 @@ export function buildMedicationSummary(mode: TrackingMode, f: FormFieldsState, t
     const priming = Number(f.primingStr || '2');
     const realUse = dose + priming;
     const perDay = Math.max(1, times.length) * realUse;
-    const days = stock > 0 ? Math.min(28, Math.floor((stock * uiPen) / perDay)) : 0;
-    return `Pluma actual: ${uiPen} UI · Consumo real: ${realUse} UI/aplicación (${dose} + ${priming} purga) → Alcanza para ${days} días (tope 28d)`;
+    const totalUi = stock * uiPen;
+    const days = stock > 0 ? Math.floor(totalUi / perDay) : 0;
+    return `Reserva total: ${days} días (${totalUi} UI) · Pluma en uso: máx. 28d (${realUse} UI/aplicación: ${dose} + ${priming} purga)`;
   }
   const perDay = times.length * dose;
   const days = perDay > 0 && stock > 0 ? Math.floor(stock / perDay) : null;
