@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { apiRequest } from '../../core/http/http.client';
-import { Medication, TrafficLight } from '../../core/types/models';
+import { AbuelaSyncPayload, Medication, TrafficLight } from '../../core/types/models';
 import { formatDoseUnit, stripLeadingZeros } from '../../core/utils/format.helper';
 import { MedicationFormModal } from './MedicationFormModal';
 import { ScheduleModal } from './ScheduleModal';
@@ -20,10 +20,21 @@ export function MedicationsView() {
   const [deleteTarget, setDeleteTarget] = useState<Medication | null>(null);
 
   const load = useCallback(() => {
-    apiRequest<Medication[]>('/medications')
-      .then((list) => {
-        setMeds(list);
-        setDraftStock(Object.fromEntries(list.map((m) => [m.id, String(m.stockCurrent)])));
+    Promise.all([
+      apiRequest<Medication[]>('/medications'),
+      apiRequest<AbuelaSyncPayload>('/sync/abuela'),
+    ])
+      .then(([list, sync]) => {
+        const merged = list.map((m) => ({
+          ...m,
+          schedules:
+            m.schedules ??
+            sync.schedules
+              .filter((s) => s.medicationId === m.id)
+              .map((s) => ({ id: s.scheduleId, timeOfDay: s.timeOfDay, doseQuantity: s.doseQuantity, isActive: true })),
+        }));
+        setMeds(merged);
+        setDraftStock(Object.fromEntries(merged.map((m) => [m.id, String(m.stockCurrent)])));
       })
       .catch(() => undefined);
   }, []);
