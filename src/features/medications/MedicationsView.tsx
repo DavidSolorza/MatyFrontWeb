@@ -92,9 +92,9 @@ export function MedicationsView() {
       {filtered.length === 0 ? (
         <EmptyState icon={<Pill className="w-6 h-6" />} title="No hay medicamentos" description="Crea el primer medicamento o ajusta los filtros de búsqueda." />
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-auto max-h-[68vh] shadow-sm">
           <table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+            <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 sticky top-0 z-10">
               <tr>
                 <th className="p-4">Medicamento</th>
                 <th className="p-4">Horarios</th>
